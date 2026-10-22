@@ -7,7 +7,6 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\DriverController;
-use App\Http\Controllers\PembayaranController;
 use App\Models\User;
 use App\Models\TTransactionTab;
 
@@ -140,7 +139,7 @@ Route::prefix('pelanggan')->middleware(['auth', 'role:pelanggan'])->group(functi
     Route::get('tracking', [PelangganController::class, 'tracking'])->name('pelanggan.tracking');
 
     // pembayaran
-    Route::post('/pembayaran/checkout', [PembayaranController::class, 'checkout'])->name('pembayaran.checkout');
+
 
 });
 

@@ -114,15 +114,6 @@
                     <input type="password" id="password_confirmation" name="password_confirmation" class="form-control" required>
                 </div>
 
-                <div class="mb-4 text-start">
-                    <label for="role" class="form-label">Role</label>
-                    <select name="role" id="role" class="form-select" required>
-                        <option value="" selected>-- Pilih Role --</option>
-                        <option value="admin">Admin</option>
-                        <option value="driver">Driver</option>
-                        <option value="pelanggan">Pelanggan</option>
-                    </select>
-                </div>
 
                 <div class="d-grid mb-3">
                     <button type="submit" class="btn btn-primary">Daftar</button>

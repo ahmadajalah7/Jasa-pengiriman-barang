@@ -11,6 +11,7 @@ use App\Models\TTransactionTab;
 use App\Models\MStatusTab;
 use App\Models\MCategoryTab;
 use App\Models\Tarif;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -29,17 +30,18 @@ public function index()
     $statusDitolak  = MStatusTab::where('title', 'Dibatalkan')->first()->id;
 
             // Hitung Pengiriman Diproses (hanya transaksi yang benar-benar masih aktif)
-    $pengirimanDiproses = TTransactionTab::where('status_active', 1)
+// Diproses
+$pengirimanDiproses = TTransactionTab::where('status_active', 1)
     ->whereHas('status', fn($q) => $q->whereIn('title', ['Diproses', 'Dalam Pengiriman']))
     ->count();
 
-    // Hitung Pengiriman Selesai
-    $pengirimanSelesai = TTransactionTab::where('m_status_tab_id', $statusSelesai)
-        ->count();
+// Selesai
+$pengirimanSelesai = TTransactionTab::whereHas('status', fn($q) => $q->where('title', 'Selesai'))
+    ->count();
 
-    // Hitung Pengiriman Ditolak
-    $pengirimanDitolak = TTransactionTab::where('m_status_tab_id', $statusDitolak)
-        ->count();
+// Ditolak
+$pengirimanDitolak = TTransactionTab::whereHas('status', fn($q) => $q->whereIn('title', ['Ditolak', 'Dibatalkan']))
+    ->count();
 
     // Ambil 10 transaksi terbaru
     $recentTransactions = TTransactionTab::with(['user', 'status'])
@@ -108,7 +110,7 @@ public function index()
         }])
         ->whereHas('transactions', function ($q) {
             $q->where('status_active', 1)
-              ->whereNotIn('status_ref', [4]); // Tidak tampilkan jika sudah selesai
+              ->whereNotIn('status_ref', [6]); // Tidak tampilkan jika sudah selesai
         })
         ->get()
         ->map(function ($barang) {
@@ -116,9 +118,10 @@ public function index()
             $barang->status_pengiriman = match ($trx->status_ref ?? null) {
                 1 => 'Dipesan',
                 2 => 'Diproses',
-                3 => 'Dikirim',
-                4 => 'Selesai',
-                5 => 'Dibatalkan',
+                3 => 'Dibatalkan',
+                4 => 'Draf',
+                5 => 'Dalam Pengiriman',
+                6 => 'Selesai',
                 default => 'Tidak Diketahui',
             };
             return $barang;
@@ -194,10 +197,10 @@ public function approveTransaction($id, Request $request) {
             'notes'             => 'Barang ditugaskan ke driver untuk dikirim',
 
             // Lokasi asal & tujuan
-            'asal_latitude'     => $barang->asal_latitude,
-            'asal_longitude'    => $barang->asal_longitude,
-            'tujuan_latitude'   => $barang->tujuan_latitude,
-            'tujuan_longitude'  => $barang->tujuan_longitude,
+            'asal_latitude'     => $old->asal_latitude,
+            'asal_longitude'    => $old->asal_longitude,
+            'tujuan_latitude'   => $old->tujuan_latitude,
+            'tujuan_longitude'  => $old->tujuan_longitude,
         ]);
 
         // Update posisi driver ke lokasi asal
@@ -230,7 +233,7 @@ public function cancelTransaction($id) {
             'users_tab_id'      => $old->users_tab_id,
             'driver_id'         => $old->driver_id,
             'no_polisi'         => $old->no_polisi,
-            'status_ref'        => 5,  // ✅ Wajib dibatalkan
+            'status_ref'        => 3,  // ✅ Wajib dibatalkan
             'status_active'     => 1,
             'm_status_tab_id'   => MStatusTab::where('title', 'Dibatalkan')->first()->id ?? 5,
             'status_pembayaran' => $old->status_pembayaran,
@@ -239,10 +242,10 @@ public function cancelTransaction($id) {
             'status_verifikasi' => $old->status_verifikasi,
             'notes'             => 'Transaksi dibatalkan oleh admin.',
 
-            'asal_latitude'     => $barang->asal_latitude,
-            'asal_longitude'    => $barang->asal_longitude,
-            'tujuan_latitude'   => $barang->tujuan_latitude,
-            'tujuan_longitude'  => $barang->tujuan_longitude,
+            'asal_latitude'     => $old->asal_latitude,
+            'asal_longitude'    => $old->asal_longitude,
+            'tujuan_latitude'   => $old->tujuan_latitude,
+            'tujuan_longitude'  => $old->tujuan_longitude,
         ]);
 
         DB::commit();
@@ -261,24 +264,33 @@ public function finishTransaction($id) {
             ->where('status_active', 1)
             ->firstOrFail();
 
+        // Ambil data barang
+        $barang = $old->barang;
+
         // Nonaktifkan transaksi lama
         $old->update(['status_active' => 0]);
 
-        // Buat transaksi baru status selesai
+        // Buat transaksi baru status SELESAI
         TTransactionTab::create([
             't_barang_tab_id'   => $old->t_barang_tab_id,
             'users_tab_id'      => $old->users_tab_id,
             'driver_id'         => $old->driver_id,
-            'no_polisi'         => $old->no_polisi, // ✅ bawa no_polisi lama
-            'status_ref'        => 4, // selesai
+            'no_polisi'         => $old->no_polisi,
+
+            'status_ref'        => 6, // ✅ SELESAI
             'status_active'     => 1,
-            'm_status_tab_id'   => 4,
-            'status_pembayaran' => $old->status_pembayaran,
+            'm_status_tab_id'   => 6,
+
+            // 🔥 PENTING (biar masuk laporan)
+            'status_pembayaran' => 'Sudah Dibayar',
+
             'metode_pembayaran' => $old->metode_pembayaran,
             'bukti_pengiriman'  => $old->bukti_pengiriman,
-            'status_verifikasi' => $old->status_verifikasi,
+            'status_verifikasi' => 'Terverifikasi',
+
             'notes'             => 'Pengiriman selesai.',
 
+            // Lokasi
             'asal_latitude'     => $barang->asal_latitude,
             'asal_longitude'    => $barang->asal_longitude,
             'tujuan_latitude'   => $barang->tujuan_latitude,
@@ -286,7 +298,7 @@ public function finishTransaction($id) {
         ]);
 
         DB::commit();
-        return back()->with('success', 'Pengiriman selesai dan disimpan.');
+        return back()->with('success', 'Pengiriman selesai dan masuk laporan.');
     } catch (\Exception $e) {
         DB::rollBack();
         return back()->with('error', 'Gagal menyelesaikan pengiriman: ' . $e->getMessage());
@@ -352,55 +364,79 @@ public function finishTransaction($id) {
         return view('admin.laporan.index');
     }
 
+
 public function laporanFilter(Request $request) {
+
     $request->validate([
         'filter' => 'required|in:harian,mingguan,bulanan,tahunan',
+        'tanggal' => 'required_if:filter,harian,mingguan|nullable|date',
+        'bulan' => 'required_if:filter,bulanan',
+        'tahun' => 'required_if:filter,tahunan',
     ]);
 
     $filter = $request->filter;
-    $tanggal = $request->tanggal; // <- ambil tanggal dari form
 
     $query = TTransactionTab::with(['barang.user', 'status'])
-        ->where('status_ref', 4) // status selesai
+        ->where('status_active', 1)
+        ->where('status_ref', 6) // ✅ hanya yang selesai
         ->where('status_pembayaran', 'Sudah Dibayar');
 
     switch ($filter) {
+
         case 'harian':
-            $query->whereDate('created_at', $tanggal ?? now());
+            $date = Carbon::parse($request->tanggal);
+            $query->whereBetween('updated_at', [
+                $date->startOfDay(),
+                $date->endOfDay()
+            ]);
             break;
+
         case 'mingguan':
-            $baseDate = $tanggal ? \Carbon\Carbon::parse($tanggal) : now();
-            $query->whereBetween('created_at', [$baseDate->startOfWeek(), $baseDate->endOfWeek()]);
+            $date = Carbon::parse($request->tanggal);
+            $query->whereBetween('updated_at', [
+                $date->startOfWeek(),
+                $date->endOfWeek()
+            ]);
             break;
+
         case 'bulanan':
-            $baseDate = $tanggal ? \Carbon\Carbon::parse($tanggal) : now();
-            $query->whereMonth('created_at', $baseDate->month)
-                  ->whereYear('created_at', $baseDate->year);
+            $date = Carbon::parse($request->bulan);
+            $query->whereBetween('updated_at', [
+                $date->startOfMonth(),
+                $date->endOfMonth()
+            ]);
             break;
+
         case 'tahunan':
-            $baseDate = $tanggal ? \Carbon\Carbon::parse($tanggal) : now();
-            $query->whereYear('created_at', $baseDate->year);
+            $date = Carbon::createFromDate($request->tahun, 1, 1);
+            $query->whereBetween('updated_at', [
+                $date->startOfYear(),
+                $date->endOfYear()
+            ]);
             break;
     }
 
     $transaksi = $query->get();
-    $totalPendapatan = $transaksi->sum(fn ($trx) => $trx->barang->estimasi_tarif);
+
+    // sementara pakai estimasi
+    $totalPendapatan = $transaksi->sum(function ($trx) {
+        return $trx->barang->estimasi_tarif ?? 0;
+    });
 
     return view('admin.laporan.result', [
         'transaksi' => $transaksi,
         'filter' => $filter,
-        'tanggal' => $tanggal, // <-- kirim ke blade
+        'tanggal' => $request->tanggal ?? $request->bulan ?? $request->tahun,
         'totalPendapatan' => $totalPendapatan,
     ]);
 }
-
 
 
 public function laporanExportPDF(Request $request, $filter) {
     $tanggal = $request->query('tanggal'); // ambil dari query string
 
     $query = TTransactionTab::with(['barang.user', 'status'])
-        ->where('status_ref', 4)
+        ->where('status_ref', 6)
         ->where('status_pembayaran', 'Sudah Dibayar');
 
     switch ($filter) {

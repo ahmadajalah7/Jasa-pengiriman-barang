@@ -44,27 +44,29 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function register(Request $request)
-    {
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|unique:users',
-            'password' => 'required|string|min:6|confirmed',
-        ]);
+    
+public function register(Request $request)
+{
+    $data = $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|string|email|max:255|unique:users,email',
+        'password' => 'required|string|min:6|confirmed',
+    ]);
 
-        $roleMap = ['admin' => 1, 'pelanggan' => 2, 'driver' => 3];
+    $user = User::create([
+        'name' => $data['name'],
+        'email' => $data['email'],
+        'password' => Hash::make($data['password']),
+        'm_role_tab_id' => 1, // ID role pelanggan
+    ]);
 
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'm_role_tab_id' => 1,
-        ]);
+    Auth::login($user);
+    $request->session()->regenerate();
 
-        Auth::login($user);
-        return redirect()->route('pelanggan.dashboard');
-
-    }
+    return redirect()
+        ->route('pelanggan.dashboard')
+        ->with('success', 'Pendaftaran berhasil. Selamat datang!');
+}
 
     public function logout(Request $request)
     {

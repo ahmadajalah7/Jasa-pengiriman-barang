@@ -157,6 +157,15 @@
                 </form>
             @endif
 
+            @if ($transaction->status_ref == 3)
+    <form action="{{ route('admin.transaction.finish', $transaction->id) }}" method="POST">
+        @csrf
+        <button type="submit" class="btn btn-primary">
+            Tandai Selesai
+        </button>
+    </form>
+@endif
+
             {{-- Batalkan --}}
             @if (in_array($transaction->status_ref, [1, 2]))
                 <form action="{{ route('admin.transaction.cancel', $transaction->id) }}" method="POST" onsubmit="return confirm('Yakin ingin membatalkan transaksi ini?')">

@@ -13,69 +13,73 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <strong>Sukses!</strong> {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 @endif
 
-<div class="page-content" style="overflow: hidden;">
+<div class="page-content">
     <section class="row">
         <div class="col-12 col-lg-12">
             <div class="row g-3">
 
-                <!-- Card Total User -->
-                <div class="col-6 col-lg-3 col-md-6">
-                    <div class="card shadow-sm border-0 text-white" style="background-color: #3b82f6;">
-                        <div class="card-body text-center py-4">
-                            <i data-feather="users" class="mb-2" style="width: 28px; height: 28px;"></i>
-                            <h6 class="fw-semibold text-white">Total User</h6>
-                            <h4 class="fw-bold text-white">{{ $totalUsers }}</h4>
+                <!-- Total User -->
+                <div class="col-6 col-lg-3">
+                    <div class="card text-white" style="background:#3b82f6;">
+                        <div class="card-body text-center">
+                            <small class="text-white">Total User</small>
+<h5 class="text-white fw-bold">{{ $totalUsers }}</h5>
                         </div>
                     </div>
                 </div>
 
-                <!-- Card Total Barang -->
-                <div class="col-6 col-lg-3 col-md-6">
-                    <div class="card shadow-sm border-0 text-white" style="background-color: #3b82f6;">
-                        <div class="card-body text-center py-4">
-                            <i data-feather="box" class="mb-2" style="width: 28px; height: 28px;"></i>
-                           <h6 class="fw-semibold text-white">Total Barang</h6>
-                            <h4 class="fw-bold text-white">{{ $totalBarang }}</h4>
+                <!-- Total Barang -->
+                <div class="col-6 col-lg-3">
+                    <div class="card text-white" style="background:#3b82f6;">
+                        <div class="card-body text-center">
+                            <small class="text-white">Total Barang</small>
+<h5 class="text-white fw-bold">{{ $totalBarang }}</h5>
                         </div>
                     </div>
                 </div>
 
-                <!-- Card Pengiriman Aktif -->
-                <div class="col-6 col-lg-3 col-md-6">
-                    <div class="card shadow-sm border-0 text-white" style="background-color: #3b82f6;">
-                        <div class="card-body text-center py-4">
-                            <i data-feather="send" class="mb-2" style="width: 28px; height: 28px;"></i>
-                            <h6 class="fw-semibold text-white">Pengiriman Diproses</h6>
-                            <h4 class="fw-bold text-white">{{ $pengirimanDiproses }}</h4>
+                <!-- Diproses -->
+                <div class="col-6 col-lg-3">
+                    <div class="card text-white" style="background:#3b82f6;">
+                        <div class="card-body text-center">
+                            <small class="text-white">Diproses</small>
+<h5 class="text-white fw-bold">{{ $pengirimanDiproses }}</h5>
                         </div>
                     </div>
                 </div>
 
-                <!-- Card Pengiriman Selesai -->
-                <div class="col-6 col-lg-3 col-md-6">
-                    <div class="card shadow-sm border-0 text-white" style="background-color: #3b82f6;">
-                        <div class="card-body text-center py-4">
-                            <i data-feather="check-circle" class="mb-2" style="width: 28px; height: 28px;"></i>
-                            <h6 class="fw-semibold text-white">Pengiriman Selesai</h6>
-                            <h4 class="fw-bold text-white">{{ $pengirimanSelesai }}</h4>
+                <!-- Selesai -->
+                <div class="col-6 col-lg-3">
+                    <div class="card text-white" style="background:#3b82f6;">
+                        <div class="card-body text-center">
+                            <small class="text-white">Selesai</small>
+<h5 class="text-white fw-bold">{{ $pengirimanSelesai }}</h5>
                         </div>
                     </div>
                 </div>
+
             </div>
 
-            <!-- Grafik Pengiriman -->
+            <!-- DATA UNTUK JS -->
+            <div id="chart-data"
+                data-selesai="{{ $pengirimanSelesai ?? 0 }}"
+                data-diproses="{{ $pengirimanDiproses ?? 0 }}"
+                data-ditolak="{{ $pengirimanDitolak ?? 0 }}">
+            </div>
+
+            <!-- Chart -->
             <div class="row mt-4">
                 <div class="col-12">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-header bg-white">
-                            <h5 class="fw-bold">Statistik Pengiriman</h5>
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Statistik Pengiriman</h5>
                         </div>
                         <div class="card-body">
-                            <div id="chart-status-pengiriman" style="min-height: 350px;"></div>
+                            <div id="chart-status-pengiriman"></div>
                         </div>
                     </div>
                 </div>
@@ -85,71 +89,81 @@
     </section>
 </div>
 
-<!-- Chart Script -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        var options = {
-            chart: {
-                type: 'bar',
-                height: 350,
-                toolbar: { show: false }
-            },
-            series: [{
-                name: 'Jumlah',
-                data: [
-                    {{ $pengirimanSelesai }},
-                    {{ $pengirimanDiproses }},
-                    {{ $pengirimanDitolak }}
-                ]
-            }],
-            xaxis: {
-                categories: ['Selesai', 'Diproses', 'Dibatalkan'],
-                labels: { style: { colors: '#6b7280' } }
-            },
-            colors: ['#16a34a', '#3b82f6', '#ef4444'],
-            dataLabels: {
-                enabled: true,
-                style: { fontSize: '14px', fontWeight: 'bold' }
-            },
-            plotOptions: {
-                bar: {
-                    borderRadius: 6,
-                    columnWidth: '40%'
-                }
-            },
-        };
 
-        var chart = new ApexCharts(document.querySelector("#chart-status-pengiriman"), options);
-        chart.render();
-    });
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const el = document.getElementById('chart-data');
+
+    const selesai = parseInt(el.dataset.selesai);
+    const diproses = parseInt(el.dataset.diproses);
+    const ditolak = parseInt(el.dataset.ditolak);
+
+    var options = {
+        chart: {
+            type: 'bar',
+            height: 350
+        },
+        series: [{
+            name: 'Jumlah',
+            data: [selesai, diproses, ditolak]
+        }],
+        xaxis: {
+            categories: ['Selesai', 'Diproses', 'Dibatalkan']
+        },
+        colors: ['#16a34a', '#3b82f6', '#ef4444']
+    };
+
+    var chart = new ApexCharts(document.querySelector("#chart-status-pengiriman"), options);
+    chart.render();
+});
 </script>
 
-{{-- Fix CSS untuk hilangkan scroll --}}
-<style>
-    html, body {
-        height: 100%;
-        overflow: hidden; /* Ini cegah scroll */
-    }
-
-    .wrapper {
-        height: 100vh;
-        overflow: hidden;
-    }
-
-    .main-content, .page-content {
-        height: calc(100vh - 100px); /* Sesuaikan jika ada header */
-        overflow-y: hidden !important;
-    }
-
-    .card-body, .row, .col-12, section {
-        overflow: hidden !important;
-    }
-
-    #chart-status-pengiriman {
-        max-height: 300px;
-        overflow: hidden;
-    }
-</style>
-
 @endsection
+
+<style>
+/* HILANGKAN SEMUA SCROLL */
+html, body {
+    height: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+/* WRAPPER LAYOUT (biasanya dari layout.app) */
+#wrapper, .wrapper, .main-wrapper {
+    height: 100vh !important;
+    overflow: hidden !important;
+}
+
+/* CONTENT UTAMA */
+.main-content, .page-content, .content-wrapper {
+    height: 100vh !important;
+    overflow: hidden !important;
+}
+
+/* CONTAINER */
+.container-fluid {
+    height: 100vh !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+}
+
+/* CARD BIAR FLEX */
+.card {
+    flex: 1;
+    overflow: hidden;
+}
+
+/* CHART BIAR NGGAK KEBESARAN */
+#chart-status-pengiriman {
+    height: 200px !important;
+}
+
+/* HAPUS MARGIN YANG BIKIN TURUN */
+.row {
+    margin: 0 !important;
+}
+</style>

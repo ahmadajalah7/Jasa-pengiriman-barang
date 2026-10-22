@@ -130,7 +130,7 @@ public function selesai(Request $request, $barangId)
             'users_tab_id'    => $lastTrx->users_tab_id, // pelanggan
             'driver_id'       =>  Auth::id(), 
             'no_polisi'       => $lastTrx->no_polisi,
-            'status_ref'      => 4, // Selesai
+            'status_ref'      => 6, // Selesai
             'status_active'   => 1,
             'm_status_tab_id' => MStatusTab::where('title', 'Selesai')->first()->id,
             'notes'           => $request->catatan ?? 'Barang berhasil dikirim ke tujuan',
